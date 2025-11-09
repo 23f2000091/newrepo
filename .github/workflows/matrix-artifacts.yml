@@ -1,0 +1,57 @@
+name: Matrix build + artifacts (fc2c588)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [14, 16, 18]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: matrix-fc2c588
+        run: |
+          echo "matrix-fc2c588: Building for Node.js ${{ matrix.node-version }}"
+          echo "variant=${{ matrix.node-version }}" >> build-metadata.txt
+          echo "run_by=${{ github.actor }}" >> build-metadata.txt
+          echo "repo=${{ github.repository }}" >> build-metadata.txt
+          echo "run_id=${{ github.run_id }}" >> build-metadata.txt
+          echo "timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> build-metadata.txt
+
+      - name: Generate build artifact
+        run: |
+          ARTFILE="build-fc2c588-v${{ matrix.node-version }}.txt"
+          echo "Build artifact for Node.js ${{ matrix.node-version }}" > "${ARTFILE}"
+          echo "Repository: ${{ github.repository }}" >> "${ARTFILE}"
+          echo "Run by: ${{ github.actor }}" >> "${ARTFILE}"
+          echo "Run ID: ${{ github.run_id }}" >> "${ARTFILE}"
+          echo "Matrix variant: ${{ matrix.node-version }}" >> "${ARTFILE}"
+          # Make sure the file is non-empty
+          wc -c "${ARTFILE}" || true
+          ls -l "${ARTFILE}"
+        shell: bash
+
+      - name: Upload artifact (actions/upload-artifact@v4)
+        uses: actions/upload-artifact@v4
+        with:
+          # artifact name must be prefixed with 'build-fc2c588-'
+          name: build-fc2c588-v${{ matrix.node-version }}
+          path: |
+            build-fc2c588-v${{ matrix.node-version }}.txt
+            build-metadata.txt
